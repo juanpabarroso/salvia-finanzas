@@ -58,3 +58,17 @@ assert.equal(corrected.salviaSuppressedExpenseOccurrences.includes('recurring:gy
 assert.equal(finance.forecastMonth(corrected,2026,11).realExpense,735);
 assert.equal(finance.forecastMonth(corrected,2026,12).pending.some(x=>x.source==='recurring'),false);
 console.log('PASS: patrimonio roundtrip, income/expense provenance, duplicate prevention, debt revisions, salary distribution, partial receipts and cancellation suppression');
+
+const dated={accounts:[{id:'b',opening:1000}],recurring:[{id:'r',due:'2026-12-01',frequency:'monthly',amount:200}],tx:[{id:'f',type:'income',date:'2026-12-30',amount:500,to:'b'}]};
+const datedPlan=finance.monthlyPlan(dated,{start:'2026-12',cash:1000,annual:0,payout:12,asOf:'2026-12-06',months:1});
+assert.equal(datedPlan.ending,1300);
+assert.equal(datedPlan.rows[0].overdue,200);
+assert.equal(finance.balanceForAccount(dated,'b','2026-12-06'),1000);
+for(const amount of [0,150,400,450]){
+ const fixture={recurring:[{id:'r',due:'2026-12-05',frequency:'monthly',amount:400}],tx:[{id:'a',type:'expense',date:'2026-12-05',amount,salviaRecurringId:'r'}]};
+ assert.equal(finance.forecastMonth(fixture,2026,12).pendingExpense,Math.max(0,400-amount));
+}
+const salaryFixture={tx:[{id:'sale',type:'income',date:'2026-12-05',amount:3000},{id:'salary',type:'income',date:'2026-12-06',amount:1200,incomeSourceId:'s'}]};
+assert.equal(finance.monthlyPlan(salaryFixture,{start:'2026-12',cash:4200,annual:24000,payout:12,asOf:'2026-12-06',salarySourceIds:['s'],months:1}).ending,5000);
+assert.throws(()=>finance.monthlyPlan({}, {start:'2026-13',cash:0,annual:0,payout:12}));
+console.log('PASS: dated balances, overdue reserves, partial obligations and linked salary');
