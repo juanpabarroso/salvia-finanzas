@@ -72,3 +72,14 @@ const salaryFixture={tx:[{id:'sale',type:'income',date:'2026-12-05',amount:3000}
 assert.equal(finance.monthlyPlan(salaryFixture,{start:'2026-12',cash:4200,annual:24000,payout:12,asOf:'2026-12-06',salarySourceIds:['s'],months:1}).ending,5000);
 assert.throws(()=>finance.monthlyPlan({}, {start:'2026-13',cash:0,annual:0,payout:12}));
 console.log('PASS: dated balances, overdue reserves, partial obligations and linked salary');
+
+const reconciliationFixture={accounts:[{id:'bank',opening:500}],recurring:[{id:'r',concept:'Seguro hogar',due:'2026-12-05',frequency:'monthly',amount:100}],tx:[{id:'a',type:'expense',date:'2026-12-05',amount:40,from:'bank',salviaExpenseOccurrence:'recurring:r:2026-12'},{id:'b',type:'expense',date:'2026-12-06',amount:60,from:'bank',concept:'Seguro hogar'}]};
+const originalBalance=finance.balanceForAccount(reconciliationFixture,'bank');
+finance.confirmReconciliation(reconciliationFixture,2026,12,'recurring:r:2026-12','b');
+assert.equal(finance.forecastMonth(reconciliationFixture,2026,12).realExpense,100);
+assert.equal(finance.forecastMonth(reconciliationFixture,2026,12).pendingExpense,0);
+assert.equal(finance.balanceForAccount(reconciliationFixture,'bank'),originalBalance);
+assert.throws(()=>finance.confirmReconciliation(reconciliationFixture,2026,12,'recurring:r:2026-12','b'));
+finance.undoReconciliation(reconciliationFixture,'b');
+assert.equal(finance.forecastMonth(reconciliationFixture,2026,12).pendingExpense,60);
+assert.equal(finance.balanceForAccount(reconciliationFixture,'bank'),originalBalance);
