@@ -85,21 +85,21 @@ const historicalExpense=historical.map(r=>({month:r.month,ordinaryExpense:classi
 const expenseSample=historicalExpense.filter(r=>r.ordinaryExpense>0);
 const median=values=>{const a=[...values].sort((x,y)=>x-y),i=Math.floor(a.length/2);return a.length%2?a[i]:(a[i-1]+a[i])/2};
 const variableBaseline=expenseSample.length>=3?round(median(expenseSample.map(r=>r.unlinked))):null;
-const variableProjection=variableBaseline===null?null:projection.map(r=>({month:r.month,low:round(variableBaseline*.8),central:variableBaseline,high:round(variableBaseline*1.2)}));
+const sample=expenseSample.map(r=>r.unlinked).sort((a,b)=>a-b);const quantile=p=>{const i=(sample.length-1)*p,j=Math.floor(i);return round(sample[j]+(sample[Math.min(j+1,sample.length-1)]-sample[j])*(i-j))};const bounds=variableBaseline===null?null:{low:quantile(.1),high:quantile(.9),method:'historical_empirical_quantiles',sampleMonths:sample.length,coverageVerified:false};const variableProjection=bounds===null?null:projection.map(r=>({month:r.month,low:bounds.low,central:variableBaseline,high:bounds.high}));
 const historicalNet=historical.map(r=>r.net);
 const savingsForecast={
  status:variableBaseline===null?'insufficient_data':'illustrative_only',amount:null,monthlyAverage:null,
  reason:variableBaseline===null?'Se necesitan al menos tres meses con gastos registrados para estimar gastos variables.':'Se ha estimado un gasto variable de referencia a partir de la mediana histórica. No se puede certificar ahorro futuro sin verificar ingresos y gastos completos.',
- variableExpenseBaseline:variableBaseline,variableProjection,
+ variableExpenseBaseline:variableBaseline,variableProjection,bounds,
  scenarios:variableBaseline===null?null:{
- conservative:round(scheduledIncome-totalCommitments-variableBaseline*horizon*1.2),
+ conservative:round(scheduledIncome-totalCommitments-bounds.high*horizon),
  central:round(scheduledIncome-totalCommitments-variableBaseline*horizon),
- optimistic:round(scheduledIncome-totalCommitments-variableBaseline*horizon*.8)
+ optimistic:round(scheduledIncome-totalCommitments-bounds.low*horizon)
  },
  historicalMonthlyAverage:historical.length>=3?round(historicalNet.reduce((a,v)=>a+v,0)/historicalNet.length):null,
  historicalMonths:historical.length,
  conditionalNetFromScheduled:round(scheduledIncome-totalCommitments),
- disclaimer:'Escenarios condicionados a ingresos explícitamente programados, cuotas conocidas y gastos variables históricos. No representan ahorro disponible ni garantizado; si faltan nóminas programadas, los escenarios pueden ser negativos pese a tener ingresos habituales.'
+ disclaimer:'Escenarios condicionados a ingresos explícitamente programados, cuotas conocidas y gastos variables históricos. Los límites son cuantiles descriptivos de registros históricos, no intervalos predictivos calibrados; no representan ahorro disponible ni garantizado; si faltan nóminas programadas, los escenarios pueden ser negativos pese a tener ingresos habituales.'
 };
 if(capacity.status==='partial_estimate'&&available<0)signal('known_commitments_exceed_cash','warning','Compromisos conocidos superiores al saldo registrado','Los pagos identificados en el horizonte seleccionado superan el saldo actual sin contar futuros ingresos. Verifica saldos y obligaciones.',{liquid:capacity.liquidBalance,committed:totalCommitments,horizonMonths:horizon,shortfall:round(-available)});
 if(variableBaseline!==null)signal('variable_expense_baseline','info','Referencia de gastos no vinculados','Estimación orientativa a partir de meses anteriores; no es una obligación futura ni incluye necesariamente todos los gastos.',{monthlyMedian:variableBaseline,sampleMonths:expenseSample.length});
