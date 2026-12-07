@@ -86,11 +86,22 @@ const expenseSample=historicalExpense.filter(r=>r.ordinaryExpense>0);
 const median=values=>{const a=[...values].sort((x,y)=>x-y),i=Math.floor(a.length/2);return a.length%2?a[i]:(a[i-1]+a[i])/2};
 const variableBaseline=expenseSample.length>=3?round(median(expenseSample.map(r=>r.unlinked))):null;
 const sample=expenseSample.map(r=>r.unlinked).sort((a,b)=>a-b);const quantile=p=>{const i=(sample.length-1)*p,j=Math.floor(i);return round(sample[j]+(sample[Math.min(j+1,sample.length-1)]-sample[j])*(i-j))};const bounds=variableBaseline===null?null:{low:quantile(.1),high:quantile(.9),method:'historical_empirical_quantiles',sampleMonths:sample.length,coverageVerified:false};const variableProjection=bounds===null?null:projection.map(r=>({month:r.month,low:bounds.low,central:variableBaseline,high:bounds.high}));
+// Rolling-origin diagnostic: each target uses only earlier consecutive observed months.
+const backtestCases=[];
+for(let i=3;i<expenseSample.length;i++){
+ const target=expenseSample[i],train=expenseSample.slice(0,i);
+ if(train.some((r,j)=>shift(r.month,1)!==(train[j+1]?.month||target.month)))continue;
+ const values=train.map(r=>r.unlinked).sort((a,b)=>a-b);
+ const q=p=>{const x=(values.length-1)*p,j=Math.floor(x);return values[j]+(values[Math.min(j+1,values.length-1)]-values[j])*(x-j)};
+ const predicted=round(median(values)),low=round(q(.1)),high=round(q(.9));
+ backtestCases.push({month:target.month,trainingThrough:train.at(-1).month,actual:target.unlinked,predicted,low,high,absoluteError:round(Math.abs(target.unlinked-predicted)),covered:target.unlinked>=low&&target.unlinked<=high});
+}
+const backtest={status:backtestCases.length>=3?'descriptive_only':'insufficient_data',cases:backtestCases,meanAbsoluteError:backtestCases.length>=3?round(backtestCases.reduce((a,r)=>a+r.absoluteError,0)/backtestCases.length):null,observedCoverage:backtestCases.length>=3?round(backtestCases.filter(r=>r.covered).length/backtestCases.length*100):null,limitations:'Evaluación retrospectiva sobre registros actuales, sin meses posteriores en el entrenamiento. No acredita completitud ni reproduce revisiones históricas de clasificación; no calibra intervalos futuros.'};
 const historicalNet=historical.map(r=>r.net);
 const savingsForecast={
  status:variableBaseline===null?'insufficient_data':'illustrative_only',amount:null,monthlyAverage:null,
  reason:variableBaseline===null?'Se necesitan al menos tres meses con gastos registrados para estimar gastos variables.':'Se ha estimado un gasto variable de referencia a partir de la mediana histórica. No se puede certificar ahorro futuro sin verificar ingresos y gastos completos.',
- variableExpenseBaseline:variableBaseline,variableProjection,bounds,
+ variableExpenseBaseline:variableBaseline,variableProjection,bounds,backtest,
  scenarios:variableBaseline===null?null:{
  conservative:round(scheduledIncome-totalCommitments-bounds.high*horizon),
  central:round(scheduledIncome-totalCommitments-variableBaseline*horizon),
@@ -113,6 +124,6 @@ else if(Math.abs(change)>=20)signal('income_change','info','Variación de ingres
 if(classified.some(r=>r.extraordinaryIncome>0))signal('extraordinary_income_detected','info','Cobros extraordinarios identificados','Estos cobros se muestran separados en el análisis y no se consideran automáticamente ingresos mensuales recurrentes.',{months:classified.filter(r=>r.extraordinaryIncome>0).map(r=>({month:r.month,amount:r.extraordinaryIncome}))});
 if(classified.some(r=>r.annualExpenses>0))signal('annual_expense_detected','info','Pagos anuales identificados','Un pago anual registrado no implica que se repita cada mes. Se muestra su impacto sin inventar próximos vencimientos.',{months:classified.filter(r=>r.annualExpenses>0).map(r=>({month:r.month,amount:r.annualExpenses}))});
 const recurringCount=tx.filter(t=>t.type==='expense'&&t.date.slice(0,7)>=start&&t.date.slice(0,7)<=end&&t.origin==='recurring').length;
-return{version:8,unlinkedRecurringCandidates,capacity,savingsForecast,classification:classified,recurrence:classifiedRecurring,stability:{income:incomeStability,expense:expenseStability},period:{start,end,count,monthsWithActivity:coverage,completeMonthsWithActivity:complete.length},rows,totals,categories:ranked,signals,quality:{warnings:report.warnings,transactions:tx.length,recurringExpenseTransactions:recurringCount,limitedCoverage:coverage<Math.min(3,count)},methodology:'Solo movimientos registrados normalizados; traspasos excluidos. Recurrencia confirmada solo mediante vínculos de movimientos a obligaciones; otros gastos no se presumen puntuales. Clasificación de extras y pagos anuales basada en etiquetas o marcas explícitas: es orientativa, no una confirmación. Mes anterior al actual no implica registro completo. Sin estimaciones ni rentabilidad implícita.'}}
+return{version:9,unlinkedRecurringCandidates,capacity,savingsForecast,classification:classified,recurrence:classifiedRecurring,stability:{income:incomeStability,expense:expenseStability},period:{start,end,count,monthsWithActivity:coverage,completeMonthsWithActivity:complete.length},rows,totals,categories:ranked,signals,quality:{warnings:report.warnings,transactions:tx.length,recurringExpenseTransactions:recurringCount,limitedCoverage:coverage<Math.min(3,count)},methodology:'Solo movimientos registrados normalizados; traspasos excluidos. Recurrencia confirmada solo mediante vínculos de movimientos a obligaciones; otros gastos no se presumen puntuales. Clasificación de extras y pagos anuales basada en etiquetas o marcas explícitas: es orientativa, no una confirmación. Mes anterior al actual no implica registro completo. Sin estimaciones ni rentabilidad implícita.'}}
 return{analyze,shift,monthOK};
 });
