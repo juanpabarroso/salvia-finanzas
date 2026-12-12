@@ -74,3 +74,20 @@ const paidCase={...overdueCase,tx:[{id:'rent-mar',type:'expense',date:'2026-03-0
 const paidReport=engine.analyze(paidCase,{end:'2026-03',count:3,today:'2026-03-10'},finance);
 assert.equal(paidReport.capacity.unreconciledDueTotal,800,'matched payment removes current month from reconciliation candidates');
 console.log('PASS: analysis totals, transfers excluded, categories, trends, partial months, sparse data, reconciliation warnings and invalid periods');
+
+ // Synthetic rolling-origin comparison: no target or later month enters training.
+ const series=[100,200,300,400,500,600];
+ const synthetic={...state,tx:series.map((amount,i)=>({id:'synthetic-'+i,type:'expense',date:'2026-0'+(i+1)+'-05',amount,from:'bank'}))};
+ const evaluate=st=>engine.analyze(st,{end:'2026-06',count:6,today:'2026-07-01'},finance).savingsForecast.backtest;
+ const bt=evaluate(synthetic);
+ assert.equal(bt.cases.length,3);
+ assert.equal(bt.meanAbsoluteError,250);
+ assert.equal(bt.referenceMeanAbsoluteError,100);
+ assert.equal(bt.observedCoverage,0);
+ assert(bt.cases.every(c=>c.trainingThrough<c.month));
+ const changed=evaluate({...synthetic,tx:synthetic.tx.map((t,i)=>i===5?{...t,amount:9000}:t)});
+ assert.deepEqual(changed.cases.slice(0,2),bt.cases.slice(0,2));
+ assert.equal(changed.cases[2].predicted,bt.cases[2].predicted);
+ assert.equal(changed.cases[2].reference,bt.cases[2].reference);
+ assert.equal(evaluate({...synthetic,tx:synthetic.tx.filter((_,i)=>i!==2)}).referenceMeanAbsoluteError,null);
+ console.log('PASS: rolling origin reference, error metrics and future-target isolation');
