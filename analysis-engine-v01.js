@@ -93,10 +93,10 @@ for(let i=3;i<expenseSample.length;i++){
  if(train.some((r,j)=>shift(r.month,1)!==(train[j+1]?.month||target.month)))continue;
  const values=train.map(r=>r.unlinked).sort((a,b)=>a-b);
  const q=p=>{const x=(values.length-1)*p,j=Math.floor(x);return values[j]+(values[Math.min(j+1,values.length-1)]-values[j])*(x-j)};
- const predicted=round(median(values)),low=round(q(.1)),high=round(q(.9));
- backtestCases.push({month:target.month,trainingThrough:train.at(-1).month,actual:target.unlinked,predicted,low,high,absoluteError:round(Math.abs(target.unlinked-predicted)),covered:target.unlinked>=low&&target.unlinked<=high});
+ const predicted=round(median(values)),low=round(q(.1)),high=round(q(.9)),reference=train.at(-1).unlinked;
+ backtestCases.push({month:target.month,trainingThrough:train.at(-1).month,actual:target.unlinked,predicted,reference,referenceAbsoluteError:round(Math.abs(target.unlinked-reference)),low,high,absoluteError:round(Math.abs(target.unlinked-predicted)),covered:target.unlinked>=low&&target.unlinked<=high});
 }
-const backtest={status:backtestCases.length>=3?'descriptive_only':'insufficient_data',cases:backtestCases,meanAbsoluteError:backtestCases.length>=3?round(backtestCases.reduce((a,r)=>a+r.absoluteError,0)/backtestCases.length):null,observedCoverage:backtestCases.length>=3?round(backtestCases.filter(r=>r.covered).length/backtestCases.length*100):null,limitations:'Evaluación retrospectiva sobre registros actuales, sin meses posteriores en el entrenamiento. No acredita completitud ni reproduce revisiones históricas de clasificación; no calibra intervalos futuros.'};
+const backtest={status:backtestCases.length>=3?'descriptive_only':'insufficient_data',cases:backtestCases,meanAbsoluteError:backtestCases.length>=3?round(backtestCases.reduce((a,r)=>a+r.absoluteError,0)/backtestCases.length):null,referenceMethod:'previous_observed_month',referenceMeanAbsoluteError:backtestCases.length>=3?round(backtestCases.reduce((a,r)=>a+r.referenceAbsoluteError,0)/backtestCases.length):null,observedCoverage:backtestCases.length>=3?round(backtestCases.filter(r=>r.covered).length/backtestCases.length*100):null,limitations:'Evaluación retrospectiva sobre registros actuales, sin meses posteriores en el entrenamiento. No acredita completitud ni reproduce revisiones históricas de clasificación; no calibra intervalos futuros.'};
 const historicalNet=historical.map(r=>r.net);
 const savingsForecast={
  status:variableBaseline===null?'insufficient_data':'illustrative_only',amount:null,monthlyAverage:null,
