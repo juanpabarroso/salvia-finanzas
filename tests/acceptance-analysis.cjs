@@ -91,3 +91,14 @@ console.log('PASS: analysis totals, transfers excluded, categories, trends, part
  assert.equal(changed.cases[2].reference,bt.cases[2].reference);
  assert.equal(evaluate({...synthetic,tx:synthetic.tx.filter((_,i)=>i!==2)}).referenceMeanAbsoluteError,null);
  console.log('PASS: rolling origin reference, error metrics and future-target isolation');
+
+// Activity is not proof of completeness; current snapshots cannot certify calibration.
+assert.equal(scenario.savingsForecast.dataQuality.verifiedCompleteMonths,0);
+assert.equal(scenario.savingsForecast.dataQuality.completenessStatus,'unverified');
+assert.equal(scenario.savingsForecast.dataQuality.expenseSampleMonths,3);
+assert.equal(bt.provenance,'current_snapshot');
+assert.equal(bt.historicalRevisionsVerified,false);
+assert.equal(bt.completenessVerified,false);
+assert.equal(bt.calibrationEligible,false);
+assert.equal(empty.savingsForecast.dataQuality.expenseSampleMonths,0);
+console.log('PASS: predictive provenance and completeness contract');
