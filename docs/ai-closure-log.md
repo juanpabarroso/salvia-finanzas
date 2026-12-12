@@ -16,3 +16,9 @@
 - Cierre: unitarias, integración, escritorio/móvil, restauración, extremos y despliegue del mismo código verificados. No declarar cierre por CI parcial.
 
 Solo datos sintéticos; sin datos personales ni nuevos servicios.
+
+## 2026-12-12 — restauración y navegación posterior
+- HEAD revisado: 59450a1; corrección de contrato de inversiones 14f615a. CI financiera 48944372288: success. CI técnica 48944372300, job 150536609992: unitarias/estáticas success; navegador failure, línea 64:2307, enlace settings invisible después de restaurar.
+- La ejecución alcanzó las aserciones de igualdad de salario, movimientos e inversiones restaurados; no certifica ambos tamaños de pantalla ni reset.
+- Corrección 2408b5fa9a07e7aa371df0bbf48bdd2f5c08efd8: comprobar ruta activa tras recarga; abrir menú móvil solo si está cerrado y el enlace no es visible; mantener aserciones de restauración y reset, añadir aserción de ruta activa. Hipótesis pendiente de CI.
+- Siguiente paso: verificar CI del nuevo HEAD, identificar viewport y estado de navegación si persiste fallo; después validar contratos restantes e inventario de agentes. Producción no verificada.
