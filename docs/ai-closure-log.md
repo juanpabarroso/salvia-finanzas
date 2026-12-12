@@ -28,3 +28,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 27da9fe: comparación retrospectiva de mediana con último mes observado, MAE de referencia; sin cambiar predicción ni afirmar calibración.
 - 81fe1eb: pruebas sintéticas de tendencia creciente, aislamiento del objetivo futuro y abstención ante huecos. Resultados esperados (no medidos): MAE mediana 250, referencia 100, cobertura 0%. CI nueva consultada: [{"id":48994878169,"status":"in_progress","conclusion":null},{"id":48994878207,"status":"in_progress","conclusion":null}].
 - Limitaciones: clasificación histórica con estado actual, completitud no acreditada, intervalos descriptivos. Siguiente: verificar CI, reforzar procedencia temporal y completitud, auditar consumidores y agentes; producción pendiente. Sin datos personales ni proveedores nuevos.
+
+## 2026-12-12 — contrato explícito de calidad predictiva
+- HEAD anterior 3147bfb; CI técnica 48994900882 success, consultada. Revisados motor y pruebas.
+- aae61d4: contrato de procedencia current_snapshot, completitud no verificada y calibración no elegible; no cambia escenarios ni afirma disponer de historial versionado.
+- fe676ef: aserciones sintéticas de calidad, historial vacío y abstención de certificación. CI nueva solicitada por push; resultado aún no acreditado.
+- Siguiente: verificar CI, localizar consumidores de savingsForecast y fuentes de clasificación; diseñar evidencia temporal sin inferir completitud de actividad. No se certifica ausencia de fuga por revisiones ni producción. Sin datos personales ni proveedores nuevos.
