@@ -22,3 +22,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - La ejecución alcanzó las aserciones de igualdad de salario, movimientos e inversiones restaurados; no certifica ambos tamaños de pantalla ni reset.
 - Corrección 2408b5fa9a07e7aa371df0bbf48bdd2f5c08efd8: comprobar ruta activa tras recarga; abrir menú móvil solo si está cerrado y el enlace no es visible; mantener aserciones de restauración y reset, añadir aserción de ruta activa. Hipótesis pendiente de CI.
 - Siguiente paso: verificar CI del nuevo HEAD, identificar viewport y estado de navegación si persiste fallo; después validar contratos restantes e inventario de agentes. Producción no verificada.
+
+## 2026-12-12 — evaluación predictiva comparativa
+- Base 9e122c9: CI 48971730743 y 48971730799 completadas con success, consultadas de nuevo.
+- 27da9fe: comparación retrospectiva de mediana con último mes observado, MAE de referencia; sin cambiar predicción ni afirmar calibración.
+- 81fe1eb: pruebas sintéticas de tendencia creciente, aislamiento del objetivo futuro y abstención ante huecos. Resultados esperados (no medidos): MAE mediana 250, referencia 100, cobertura 0%. CI nueva consultada: [{"id":48994878169,"status":"in_progress","conclusion":null},{"id":48994878207,"status":"in_progress","conclusion":null}].
+- Limitaciones: clasificación histórica con estado actual, completitud no acreditada, intervalos descriptivos. Siguiente: verificar CI, reforzar procedencia temporal y completitud, auditar consumidores y agentes; producción pendiente. Sin datos personales ni proveedores nuevos.
