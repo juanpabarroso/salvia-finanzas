@@ -34,3 +34,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - aae61d4: contrato de procedencia current_snapshot, completitud no verificada y calibración no elegible; no cambia escenarios ni afirma disponer de historial versionado.
 - fe676ef: aserciones sintéticas de calidad, historial vacío y abstención de certificación. CI nueva solicitada por push; resultado aún no acreditado.
 - Siguiente: verificar CI, localizar consumidores de savingsForecast y fuentes de clasificación; diseñar evidencia temporal sin inferir completitud de actividad. No se certifica ausencia de fuga por revisiones ni producción. Sin datos personales ni proveedores nuevos.
+
+## 2026-12-15 — consumidor de escenarios
+- CI anterior 49031113999: success, verificada.
+- 1ad4b03: analytics-v08.js muestra completitud no verificada, procedencia de clasificación actual y ausencia de calibración acreditada; fallback conservador si falta el contrato. No altera cálculos.
+- CI del cambio consultada: []. Pruebas nuevas de navegador y producción pendientes; no se certifica cierre.
+- Siguiente: prueba de integración del aviso con escenarios y contrato ausente, verificar CI y otros consumidores. Sin datos personales ni nuevos proveedores.
