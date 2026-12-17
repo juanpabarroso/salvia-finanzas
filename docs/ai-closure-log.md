@@ -40,3 +40,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 1ad4b03: analytics-v08.js muestra completitud no verificada, procedencia de clasificación actual y ausencia de calibración acreditada; fallback conservador si falta el contrato. No altera cálculos.
 - CI del cambio consultada: []. Pruebas nuevas de navegador y producción pendientes; no se certifica cierre.
 - Siguiente: prueba de integración del aviso con escenarios y contrato ausente, verificar CI y otros consumidores. Sin datos personales ni nuevos proveedores.
+
+## 2026-12-17 — integración de avisos predictivos
+- Base e096e11: CI técnica 49484506256 success, consultada. Comparación con despliegue previamente identificado 9582c8f: main 42 commits por delante, 12 archivos modificados o añadidos.
+- 95fa4253f4fc8ea847aca1b0a47d9481fe834867: añade pruebas del consumidor real de escenarios en escritorio y móvil con contrato sintético explícito, ausente e historial insuficiente; conserva pruebas existentes y restaura el motor original. No prueba calibración ni integración real del motor con el consumidor.
+- CI del nuevo commit consultada: [{"id":50094451444,"status":"queued","conclusion":null},{"id":50094451407,"status":"queued","conclusion":null}]. No se acredita ejecución satisfactoria todavía.
+- Siguiente: verificar CI, corregir cualquier regresión, probar contrato real extremo a extremo y revisar causa de divergencia de producción. Sin datos personales ni nuevos proveedores.
