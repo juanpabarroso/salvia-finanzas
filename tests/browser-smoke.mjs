@@ -67,7 +67,8 @@ assert.equal(await page.locator('#analytics').evaluate(e=>e.classList.contains('
 await page.evaluate(()=>{
  const original=window.SalviaAnalysis;
  const analyze=original.analyze;
- const base=analyze(window.salviaStore.get(),{today:new Date().toLocaleDateString('sv-SE')});
+ const today=new Date().toLocaleDateString('sv-SE');
+ const base=analyze(window.salviaStore.get(),{today,end:today.slice(0,7),count:6});
  window.__salviaTestAnalysis=original;
  window.SalviaAnalysis={...original,analyze:()=>({...base,savingsForecast:{...base.savingsForecast,scenarios:{conservative:100,central:200,optimistic:300},variableExpenseBaseline:400,disclaimer:'Escenario sintético',dataQuality:{completenessStatus:'unverified',classificationProvenance:'current_snapshot'},backtest:{calibrationEligible:false}}})};
  window.salviaAnalyticsRefresh();
