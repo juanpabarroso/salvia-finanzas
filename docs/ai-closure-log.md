@@ -46,3 +46,8 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 95fa4253f4fc8ea847aca1b0a47d9481fe834867: añade pruebas del consumidor real de escenarios en escritorio y móvil con contrato sintético explícito, ausente e historial insuficiente; conserva pruebas existentes y restaura el motor original. No prueba calibración ni integración real del motor con el consumidor.
 - CI del nuevo commit consultada: [{"id":50094451444,"status":"queued","conclusion":null},{"id":50094451407,"status":"queued","conclusion":null}]. No se acredita ejecución satisfactoria todavía.
 - Siguiente: verificar CI, corregir cualquier regresión, probar contrato real extremo a extremo y revisar causa de divergencia de producción. Sin datos personales ni nuevos proveedores.
+
+## 2026-12-17 — corrección de regresión de prueba predictiva
+- CI 50094451444: aceptación financiera y navegador success; CI 50094451407: unitarias/estáticas success, navegador failure. Job 154449146240: Periodo inválido en analysis-engine-v01.js, invocado desde browser-smoke.mjs línea 67.
+- 41ae1e00c0b16ab25888af954e8cf8ca7ca302a8: fixture pasa end YYYY-MM y count 6 junto a today, conforme al contrato analyze; conserva todas las aserciones. No modifica motor ni datos persistidos.
+- CI del cambio consultada: [{"id":50107126283,"status":"queued","conclusion":null}]. Pendiente confirmar ejecución satisfactoria, revisar siguientes fallos y probar integración sin mocks. Producción no verificada en esta ejecución. Sin datos personales ni proveedores nuevos.
