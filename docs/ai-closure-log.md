@@ -51,3 +51,10 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - CI 50094451444: aceptación financiera y navegador success; CI 50094451407: unitarias/estáticas success, navegador failure. Job 154449146240: Periodo inválido en analysis-engine-v01.js, invocado desde browser-smoke.mjs línea 67.
 - 41ae1e00c0b16ab25888af954e8cf8ca7ca302a8: fixture pasa end YYYY-MM y count 6 junto a today, conforme al contrato analyze; conserva todas las aserciones. No modifica motor ni datos persistidos.
 - CI del cambio consultada: [{"id":50107126283,"status":"queued","conclusion":null}]. Pendiente confirmar ejecución satisfactoria, revisar siguientes fallos y probar integración sin mocks. Producción no verificada en esta ejecución. Sin datos personales ni proveedores nuevos.
+
+## 2026-12-17 — coherencia temporal del consumidor y prueba real
+- HEAD previo 2b6cd68; CI 50107126283 job 154494006107 completada success (unitarias/estáticas y navegador escritorio/móvil).
+- e0693f7734aa40bf1076fd7f33f09879af29400a: categorías del análisis usan el resultado del motor con corte temporal; fallback excluye movimientos posteriores a hoy. Antes podían incluir gastos futuros ausentes del total.
+- 0cfef58f94a5b766234388c7ef7491147bb766af: prueba navegador con motor real y datos sintéticos en frontera de lectura del store, sin persistir fixture; mediana esperada 200, avisos de calidad y exclusión de categoría futura. CI 50119755463 queued; resultados nuevos no acreditados.
+- Vercel producción consultada: READY, SHA 9582c8f13c6c6c3bfcf635a2a9b0c715e3fe206e, sigue divergente. No se fuerza despliegue.
+- Siguiente: verificar CI nueva y corregir regresiones, revisar contratos de datos y agentes. Sin datos personales ni nuevos proveedores.
