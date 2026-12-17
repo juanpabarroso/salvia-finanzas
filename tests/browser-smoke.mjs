@@ -61,7 +61,23 @@ const after=await page.evaluate(()=>window.salviaStore.get());
 assert.equal(after.assetsDetailed.find(a=>a.name==='Fondo test').value,550);
 assert.equal(after.tx.filter(t=>t.type==='income'&&t.incomeSourceId===source.id).length,1);
 assert.equal(after.tx.length,withExpense.tx.length);
-if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="planning"]').click();assert.equal(await page.locator('#planning-hub').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Mi planificación');await page.locator('#planning-hub [data-plan-open="planning-detail"]').click();assert.equal(await page.locator('#planning').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Plan financiero');await page.locator('#salaryTemplate').click();assert.equal(await page.locator('[data-salary-amount]').count(),17);for(let i=0;i<17;i++)await page.locator('[data-salary-amount="'+i+'"]').fill(i<12?'1200':'800');await page.locator('#salarySave').click();assert.match(await page.locator('#salaryMessage').textContent(),/guardado/i);await page.locator('#compareRun').click();assert.equal(await page.locator('#compareTable tbody tr').count(),12);await page.locator('#dailyIncomeSource').selectOption('exact17');await page.locator('#dailySave').click();assert.ok(await page.locator('#dailyTable tbody tr').count()>0);// Exercise the real analytics consumer with synthetic contract variants, without changing stored data.
+if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="planning"]').click();assert.equal(await page.locator('#planning-hub').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Mi planificación');await page.locator('#planning-hub [data-plan-open="planning-detail"]').click();assert.equal(await page.locator('#planning').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Plan financiero');await page.locator('#salaryTemplate').click();assert.equal(await page.locator('[data-salary-amount]').count(),17);for(let i=0;i<17;i++)await page.locator('[data-salary-amount="'+i+'"]').fill(i<12?'1200':'800');await page.locator('#salarySave').click();assert.match(await page.locator('#salaryMessage').textContent(),/guardado/i);await page.locator('#compareRun').click();assert.equal(await page.locator('#compareTable tbody tr').count(),12);await page.locator('#dailyIncomeSource').selectOption('exact17');await page.locator('#dailySave').click();assert.ok(await page.locator('#dailyTable tbody tr').count()>0);
+// Dashboard actuals must not include future movements, even in the current month.
+const dashboardActuals=await page.evaluate(()=>{
+ const store=window.salviaStore, original=store.get,state=original();
+ const account=state.accounts.find(a=>a.name==='Cuenta test');
+ const today=new Date(), iso=d=>d.toLocaleDateString('sv-SE');
+ const tomorrow=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+ const tx=[{id:'dashboard-posted',type:'income',date:iso(today),amount:100,to:account.id},{id:'dashboard-future',type:'expense',date:iso(tomorrow),amount:9999,from:account.id}];
+ const values=()=>Array.from(document.querySelectorAll('#salvia-dashboard-v17 .sd17-value')).slice(0,2).map(e=>e.textContent);
+ try{
+  store.get=()=>({...state,tx:tx.slice(0,1)});window.salviaDashboardRefresh();const baseline=values();
+  store.get=()=>({...state,tx});window.salviaDashboardRefresh();return {baseline,withFuture:values()};
+ }finally{store.get=original;window.salviaDashboardRefresh()}
+});
+assert.deepEqual(dashboardActuals.withFuture,dashboardActuals.baseline);
+assert.match(dashboardActuals.baseline[1],/100,00/);
+// Exercise the real analytics consumer with synthetic contract variants, without changing stored data.
 await page.evaluate(()=>window.salviaGo('analytics'));
 assert.equal(await page.locator('#analytics').evaluate(e=>e.classList.contains('active')),true);
 await page.evaluate(()=>{
