@@ -94,6 +94,28 @@ await page.evaluate(()=>{
 assert.match(await scenarios.textContent(),/Escenarios de ahorro no disponibles: Historial insuficiente/);
 assert.equal(await scenarios.locator('details').count(),0);
 await page.evaluate(()=>{window.SalviaAnalysis=window.__salviaTestAnalysis;delete window.__salviaTestAnalysis;window.salviaAnalyticsRefresh()});
+// Real engine and consumer: synthetic historical movements through the store read boundary.
+const realPredictive=await page.evaluate(()=>{
+ const store=window.salviaStore, originalGet=store.get, state=originalGet();
+ const today=new Date(), month=offset=>{const d=new Date(today.getFullYear(),today.getMonth()+offset,1);return d.toLocaleDateString('sv-SE').slice(0,7)};
+ const account=state.accounts.find(a=>a.name==='Cuenta test');
+ const historical=[100,200,300].map((amount,i)=>({id:'predictive-test-'+i,type:'expense',date:month(i-3)+'-01',amount,from:account.id,concept:'Gasto sintético '+i,category:'Historial sintético'}));
+ const future={id:'predictive-future-test',type:'expense',date:month(1)+'-01',amount:9999,from:account.id,concept:'Futuro sintético',category:'Futuro sintético'};
+ const end=document.getElementById('an-end'), previousEnd=end.value;
+ try{
+  store.get=()=>({...state,tx:[...historical,future]});
+  end.value=month(1);
+  window.salviaAnalyticsRefresh();
+  const result=window.salviaAnalysisSnapshot();
+  return {forecast:result.savingsForecast,categoryText:document.getElementById('an-categories').textContent,scenarioText:document.getElementById('an-scenarios').textContent};
+ }finally{store.get=originalGet;end.value=previousEnd;window.salviaAnalyticsRefresh()}
+});
+assert.equal(realPredictive.forecast.variableExpenseBaseline,200);
+assert.equal(realPredictive.forecast.backtest.calibrationEligible,false);
+assert.match(realPredictive.scenarioText,/Completitud histórica no verificada/);
+assert.match(realPredictive.scenarioText,/intervalos no están calibrados/);
+assert.match(realPredictive.categoryText,/Historial sintético/);
+assert.doesNotMatch(realPredictive.categoryText,/Futuro sintético/);
 const [download]=await Promise.all([page.waitForEvent('download'),(async()=>{if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="settings"]').click()})().then(()=>page.locator('#exportJson').click())]);assert.match(download.suggestedFilename(),/salvia-copia-completa/);const file=await download.path();const payload=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(payload.format,'salvia-backup');assert.equal(payload.main.version,3);assert.ok(payload.extras['salvia-salary-v12']);page.on('dialog',dialog=>dialog.accept());await page.evaluate(()=>localStorage.removeItem('salvia-salary-v12'));await Promise.all([page.waitForEvent('load'),page.locator('#jsonFile').setInputFiles(file)]);assert.equal(await page.evaluate(()=>localStorage.getItem('salvia-salary-v12')),payload.extras['salvia-salary-v12']);const restored=await page.evaluate(()=>window.salviaStore.get());assert.deepEqual(restored.tx,payload.main.tx);assert.deepEqual(restored.assetsDetailed,payload.main.assetsDetailed);// Restoration reloads to the welcome screen, which hides the entire navigation.
 console.log('Restored viewport:',viewport.width);
 if(await page.locator('#welcome').evaluate(e=>e.classList.contains('active'))){
