@@ -15,9 +15,11 @@ const config=()=>{try{return JSON.parse(localStorage.getItem('salvia-dashboard-v
 const tile=(name,value,desc,route,ready,cta)=>'<article class="sd17-tile"><div class="sd17-top"><span>'+name+'</span><span class="sd17-status '+(ready?'sd17-ok':'')+'">'+(ready?'Registrado':'Pendiente')+'</span></div><div class="sd17-value '+(ready?'':'sd17-empty')+'">'+(ready?value:'Sin datos suficientes')+'</div><p>'+desc+'</p><button type="button" data-sd17-go="'+route+'">'+(ready?'Ver detalle':'Completar: '+cta)+' <span aria-hidden="true">↗</span></button></article>';
 function render(){
 const d=store.get(),tx=window.SalviaFinance?.normalizedTransactions?window.SalviaFinance.normalizedTransactions(d):(Array.isArray(d.tx)?d.tx.filter(t=>!t.salviaVoided):[]),accounts=Array.isArray(d.accounts)?d.accounts:[],rec=Array.isArray(d.recurring)?d.recurring:[],goals=Array.isArray(d.goals)?d.goals:[],income=Array.isArray(d.scheduledIncome)?d.scheduledIncome:[],conf=config();
-const m=month(),mt=tx.filter(t=>String(t.date||'').startsWith(m)),ins=mt.filter(t=>t.type==='income'),outs=mt.filter(t=>t.type==='expense');
+const now=new Date(),todayIso=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+const posted=tx.filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))&&t.date<=todayIso);
+const m=month(),mt=posted.filter(t=>String(t.date||'').startsWith(m)),ins=mt.filter(t=>t.type==='income'),outs=mt.filter(t=>t.type==='expense');
 const configured=accounts.some(a=>!isSeed(a))||!!conf.confirmedAccounts;
-let accountMeta={};try{accountMeta=JSON.parse(localStorage.getItem('salvia-accounts-meta-v19'))||{}}catch{}const liquid=accounts.filter(a=>a.kind!=='investment'&&accountMeta[a.id]?.available!==false).reduce((s,a)=>s+balance(a,tx),0);
+let accountMeta={};try{accountMeta=JSON.parse(localStorage.getItem('salvia-accounts-meta-v19'))||{}}catch{}const liquid=accounts.filter(a=>a.kind!=='investment'&&accountMeta[a.id]?.available!==false).reduce((s,a)=>s+balance(a,posted),0);
 const hasMovement=ins.length>0||outs.length>0;
 const monthlyIn=ins.reduce((s,t)=>s+safe(t.amount),0),monthlyOut=outs.reduce((s,t)=>s+safe(t.amount),0);
 const hasRecurring=rec.some(r=>safe(r.amount)>0&&r.due);
@@ -26,7 +28,7 @@ const hasPlan=hasIncome&&hasRecurring&&configured;
 const goal=goals.find(g=>safe(g.target)>0)||goals.find(g=>safe(g.amount)>0);
 const goalTarget=goal?safe(goal.target||goal.amount):0;
 const goalCurrent=goal?safe(goal.saved||goal.current||goal.progress):0;
-const now=new Date(),todayIso=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+
 const endDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+30);
 const untilIso=[endDate.getFullYear(),String(endDate.getMonth()+1).padStart(2,'0'),String(endDate.getDate()).padStart(2,'0')].join('-');
 const occurrences=r=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(r.due||''))||safe(r.amount)<=0)return [];
