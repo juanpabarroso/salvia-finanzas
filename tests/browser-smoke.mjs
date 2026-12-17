@@ -61,7 +61,39 @@ const after=await page.evaluate(()=>window.salviaStore.get());
 assert.equal(after.assetsDetailed.find(a=>a.name==='Fondo test').value,550);
 assert.equal(after.tx.filter(t=>t.type==='income'&&t.incomeSourceId===source.id).length,1);
 assert.equal(after.tx.length,withExpense.tx.length);
-if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="planning"]').click();assert.equal(await page.locator('#planning-hub').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Mi planificación');await page.locator('#planning-hub [data-plan-open="planning-detail"]').click();assert.equal(await page.locator('#planning').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Plan financiero');await page.locator('#salaryTemplate').click();assert.equal(await page.locator('[data-salary-amount]').count(),17);for(let i=0;i<17;i++)await page.locator('[data-salary-amount="'+i+'"]').fill(i<12?'1200':'800');await page.locator('#salarySave').click();assert.match(await page.locator('#salaryMessage').textContent(),/guardado/i);await page.locator('#compareRun').click();assert.equal(await page.locator('#compareTable tbody tr').count(),12);await page.locator('#dailyIncomeSource').selectOption('exact17');await page.locator('#dailySave').click();assert.ok(await page.locator('#dailyTable tbody tr').count()>0);const [download]=await Promise.all([page.waitForEvent('download'),(async()=>{if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="settings"]').click()})().then(()=>page.locator('#exportJson').click())]);assert.match(download.suggestedFilename(),/salvia-copia-completa/);const file=await download.path();const payload=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(payload.format,'salvia-backup');assert.equal(payload.main.version,3);assert.ok(payload.extras['salvia-salary-v12']);page.on('dialog',dialog=>dialog.accept());await page.evaluate(()=>localStorage.removeItem('salvia-salary-v12'));await Promise.all([page.waitForEvent('load'),page.locator('#jsonFile').setInputFiles(file)]);assert.equal(await page.evaluate(()=>localStorage.getItem('salvia-salary-v12')),payload.extras['salvia-salary-v12']);const restored=await page.evaluate(()=>window.salviaStore.get());assert.deepEqual(restored.tx,payload.main.tx);assert.deepEqual(restored.assetsDetailed,payload.main.assetsDetailed);// Restoration reloads to the welcome screen, which hides the entire navigation.
+if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="planning"]').click();assert.equal(await page.locator('#planning-hub').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Mi planificación');await page.locator('#planning-hub [data-plan-open="planning-detail"]').click();assert.equal(await page.locator('#planning').evaluate(e=>e.classList.contains('active')),true);assert.equal(await page.locator('#title').textContent(),'Plan financiero');await page.locator('#salaryTemplate').click();assert.equal(await page.locator('[data-salary-amount]').count(),17);for(let i=0;i<17;i++)await page.locator('[data-salary-amount="'+i+'"]').fill(i<12?'1200':'800');await page.locator('#salarySave').click();assert.match(await page.locator('#salaryMessage').textContent(),/guardado/i);await page.locator('#compareRun').click();assert.equal(await page.locator('#compareTable tbody tr').count(),12);await page.locator('#dailyIncomeSource').selectOption('exact17');await page.locator('#dailySave').click();assert.ok(await page.locator('#dailyTable tbody tr').count()>0);// Exercise the real analytics consumer with synthetic contract variants, without changing stored data.
+await page.evaluate(()=>window.salviaGo('analytics'));
+assert.equal(await page.locator('#analytics').evaluate(e=>e.classList.contains('active')),true);
+await page.evaluate(()=>{
+ const original=window.SalviaAnalysis;
+ const analyze=original.analyze;
+ const base=analyze(window.salviaStore.get(),{today:new Date().toLocaleDateString('sv-SE')});
+ window.__salviaTestAnalysis=original;
+ window.SalviaAnalysis={...original,analyze:()=>({...base,savingsForecast:{...base.savingsForecast,scenarios:{conservative:100,central:200,optimistic:300},variableExpenseBaseline:400,disclaimer:'Escenario sintético',dataQuality:{completenessStatus:'unverified',classificationProvenance:'current_snapshot'},backtest:{calibrationEligible:false}}})};
+ window.salviaAnalyticsRefresh();
+});
+const scenarios=page.locator('#an-scenarios');
+await scenarios.locator('summary').click();
+assert.match(await scenarios.textContent(),/Completitud histórica no verificada/);
+assert.match(await scenarios.textContent(),/sin verificar revisiones históricas/);
+assert.match(await scenarios.textContent(),/intervalos no están calibrados/);
+await page.evaluate(()=>{
+ const previous=window.SalviaAnalysis.analyze;
+ window.SalviaAnalysis={...window.SalviaAnalysis,analyze:()=>{const a=previous();return {...a,savingsForecast:{...a.savingsForecast,dataQuality:undefined,backtest:undefined}}}};
+ window.salviaAnalyticsRefresh();
+});
+assert.match(await scenarios.textContent(),/No se acredita la completitud histórica/);
+assert.match(await scenarios.textContent(),/Procedencia temporal no acreditada/);
+assert.match(await scenarios.textContent(),/No se acredita calibración estadística/);
+await page.evaluate(()=>{
+ const previous=window.SalviaAnalysis.analyze;
+ window.SalviaAnalysis={...window.SalviaAnalysis,analyze:()=>{const a=previous();return {...a,savingsForecast:{reason:'Historial insuficiente'}}}};
+ window.salviaAnalyticsRefresh();
+});
+assert.match(await scenarios.textContent(),/Escenarios de ahorro no disponibles: Historial insuficiente/);
+assert.equal(await scenarios.locator('details').count(),0);
+await page.evaluate(()=>{window.SalviaAnalysis=window.__salviaTestAnalysis;delete window.__salviaTestAnalysis;window.salviaAnalyticsRefresh()});
+const [download]=await Promise.all([page.waitForEvent('download'),(async()=>{if(viewport.width<600)await page.locator('.s-mobile').click();await page.locator('#nav [data-route="settings"]').click()})().then(()=>page.locator('#exportJson').click())]);assert.match(download.suggestedFilename(),/salvia-copia-completa/);const file=await download.path();const payload=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(payload.format,'salvia-backup');assert.equal(payload.main.version,3);assert.ok(payload.extras['salvia-salary-v12']);page.on('dialog',dialog=>dialog.accept());await page.evaluate(()=>localStorage.removeItem('salvia-salary-v12'));await Promise.all([page.waitForEvent('load'),page.locator('#jsonFile').setInputFiles(file)]);assert.equal(await page.evaluate(()=>localStorage.getItem('salvia-salary-v12')),payload.extras['salvia-salary-v12']);const restored=await page.evaluate(()=>window.salviaStore.get());assert.deepEqual(restored.tx,payload.main.tx);assert.deepEqual(restored.assetsDetailed,payload.main.assetsDetailed);// Restoration reloads to the welcome screen, which hides the entire navigation.
 console.log('Restored viewport:',viewport.width);
 if(await page.locator('#welcome').evaluate(e=>e.classList.contains('active'))){
   await page.locator('[data-welcome-go="dashboard"]').first().click();
