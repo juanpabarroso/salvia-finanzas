@@ -58,3 +58,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 0cfef58f94a5b766234388c7ef7491147bb766af: prueba navegador con motor real y datos sintéticos en frontera de lectura del store, sin persistir fixture; mediana esperada 200, avisos de calidad y exclusión de categoría futura. CI 50119755463 queued; resultados nuevos no acreditados.
 - Vercel producción consultada: READY, SHA 9582c8f13c6c6c3bfcf635a2a9b0c715e3fe206e, sigue divergente. No se fuerza despliegue.
 - Siguiente: verificar CI nueva y corregir regresiones, revisar contratos de datos y agentes. Sin datos personales ni nuevos proveedores.
+
+## 2026-12-17 — corte temporal de Mi Economía
+- HEAD previo 6a5e13f: CI 50119800199 success, consultada.
+- 264a5194744ca4622d708bc94ffa18e7d6116ee2: saldo disponible y resultado mensual excluyen movimientos posteriores a hoy y fechas sin formato ISO; conserva normalización existente.
+- 2b058c46653aba726838c8bff480a589c7e3cc69: prueba sintética de navegador compara ambos indicadores con y sin gasto futuro, restaura lectura del store y no persiste fixture. CI consultada: [{"id":50177933100,"status":"in_progress","conclusion":null},{"id":50177933086,"status":"in_progress","conclusion":null}]. No se acredita éxito hasta finalizar.
+- Pendiente: verificar CI, unificar próximos pagos con conciliación del motor, validar contratos restantes y agentes. Búsqueda pública sin resultados; producción no verificada en esta ejecución. Sin datos personales ni nuevos proveedores.
