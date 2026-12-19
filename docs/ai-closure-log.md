@@ -64,3 +64,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 264a5194744ca4622d708bc94ffa18e7d6116ee2: saldo disponible y resultado mensual excluyen movimientos posteriores a hoy y fechas sin formato ISO; conserva normalización existente.
 - 2b058c46653aba726838c8bff480a589c7e3cc69: prueba sintética de navegador compara ambos indicadores con y sin gasto futuro, restaura lectura del store y no persiste fixture. CI consultada: [{"id":50177933100,"status":"in_progress","conclusion":null},{"id":50177933086,"status":"in_progress","conclusion":null}]. No se acredita éxito hasta finalizar.
 - Pendiente: verificar CI, unificar próximos pagos con conciliación del motor, validar contratos restantes y agentes. Búsqueda pública sin resultados; producción no verificada en esta ejecución. Sin datos personales ni nuevos proveedores.
+
+## 2026-12-19 — conciliación de próximos pagos
+- Base 0ada698, CI 50177957966 success; producción READY 9582c8f, divergente.
+- 0b39b4d: dashboard consume forecastMonth para obligaciones pendientes dentro de 30 días y gastos registrados posteriores a hoy; elimina expansión independiente y aclara exclusiones. Sin migraciones ni datos personales.
+- CI del cambio consultada: []. No se acredita validación nueva.
+- Pendiente: pruebas sintéticas de pago parcial, supresión, deuda no automatizada, fechas límite y movimiento futuro vinculado; revisar casos de conciliación entre meses y disponibilidad de datos. No promover producción sin validación.
