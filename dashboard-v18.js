@@ -31,13 +31,21 @@ const goalCurrent=goal?safe(goal.saved||goal.current||goal.progress):0;
 
 const endDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+30);
 const untilIso=[endDate.getFullYear(),String(endDate.getMonth()+1).padStart(2,'0'),String(endDate.getDate()).padStart(2,'0')].join('-');
-const occurrences=r=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(r.due||''))||safe(r.amount)<=0)return [];
-const first=new Date(r.due+'T12:00:00');if(Number.isNaN(first.getTime()))return [];
-const freq={monthly:1,quarterly:3,yearly:12}[r.frequency];const result=[];
-if(!freq){if(r.due>=todayIso&&r.due<=untilIso)result.push({date:r.due,amount:safe(r.amount)});return result}
-const anchorDay=first.getDate();for(let k=0;k<300;k++){const d=new Date(first.getFullYear(),first.getMonth()+k*freq,1,12);const max=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(anchorDay,max));const iso=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');if(iso>untilIso)break;if(iso>=todayIso)result.push({date:iso,amount:safe(r.amount)})}return result};
-const oneOff=(Array.isArray(d.plannedPayments)?d.plannedPayments:[]).filter(p=>p.due>=todayIso&&p.due<=untilIso&&safe(p.amount)>0).map(p=>({date:p.due,amount:safe(p.amount)}));const debtPayments=(Array.isArray(d.debts)?d.debts:[]).filter(p=>safe(p.payment)>0).flatMap(p=>occurrences({due:p.due,amount:p.payment,frequency:p.frequency==='once'?'single':p.frequency}));const payments=[...rec.flatMap(occurrences),...oneOff,...debtPayments],paymentsTotal=payments.reduce((s,p)=>s+p.amount,0);
-const hasPayments=rec.some(r=>safe(r.amount)>0&&r.due)|| (Array.isArray(d.plannedPayments)&&d.plannedPayments.some(p=>safe(p.amount)>0&&p.due))||(Array.isArray(d.debts)&&d.debts.some(p=>safe(p.payment)>0&&p.due));
+const finance=window.SalviaFinance;
+let paymentsTotal=0,hasPayments=false;
+if(typeof finance?.forecastMonth==='function'){
+try{
+const events=[];
+for(let offset=0;offset<=2;offset++){
+const date=new Date(now.getFullYear(),now.getMonth()+offset,1);
+if(date>endDate)break;
+const forecast=finance.forecastMonth(d,date.getFullYear(),date.getMonth()+1,{includeScheduledIncome:false});
+events.push(...forecast.pending.filter(e=>e.kind==='expense'&&e.date>=todayIso&&e.date<=untilIso),...forecast.actual.filter(e=>e.kind==='expense'&&e.date>todayIso&&e.date<=untilIso));
+}
+paymentsTotal=events.reduce((sum,e)=>sum+e.amount,0);
+hasPayments=events.length>0||rec.some(r=>safe(r.amount)>0&&finance.parse(r.due))||(d.plannedPayments||[]).some(p=>safe(p.amount)>0&&finance.parse(p.due))||(d.debts||[]).some(p=>(p.salviaAutoEnabled??p.autoEnabled)&&safe(p.salviaPayment??p.payment)>0&&finance.parse(p.salviaAutoStart??p.autoStart));
+}catch{hasPayments=false;}
+}
 const hasResult=hasMovement;
 const hasForecast=false; // No afirmar disponibilidad hasta disponer de un resultado calculado y verificable
 const ready=[configured,hasResult,hasPayments,hasForecast],count=ready.filter(Boolean).length;
@@ -51,7 +59,7 @@ const label='<div class="sd17-head"><div><span class="sd17-eyebrow">MI ECONOMÍA
 const cards='<div class="sd17-grid sd18-grid">'+
 tile('Dinero disponible',money(liquid),'Saldos registrados en cuentas y efectivo; no incluye inversiones ni equivale a saldo bancario conciliado.','accounts',configured,'cuentas y saldos')+
 tile('Resultado del mes',money(monthlyIn-monthlyOut),'Ingresos '+money(monthlyIn)+' · Gastos '+money(monthlyOut)+'. Solo movimientos registrados.','movements',hasResult,'ingresos y gastos')+
-tile('Pagos próximos 30 días',money(paymentsTotal),'Suma de gastos habituales, cuotas de deudas y pagos puntuales con vencimiento en los próximos 30 días. Evita duplicar el mismo pago.','recurring',hasPayments,'pagos previstos')+
+tile('Pagos próximos 30 días',money(paymentsTotal),'Obligaciones pendientes conciliadas y gastos futuros registrados hasta dentro de 30 días. Excluye cuotas sin calendario automático y pagos ya registrados hasta hoy.','recurring',hasPayments,'pagos previstos')+
 tile('Liquidez prevista','Pendiente de cálculo','La previsión numérica se calcula en Plan financiero; no se muestra aquí sin un resultado validado.','planning',hasForecast,'saldos, ingresos y gastos previstos')+'</div>';
 const goalPanel=goal?'<div class="sd18-goal"><strong>Tu objetivo de ahorro</strong><p>'+money(goalCurrent)+' de '+money(goalTarget)+' registrados.</p><button type="button" data-sd17-go="goals">Ver objetivo ↗</button></div>':'';
 const summary='<section class="sd18-forecast"><div><span class="sd17-eyebrow">EVOLUCIÓN DE LIQUIDEZ</span><h3>Planifica los próximos meses</h3><p>Consulta el gráfico y los escenarios en Plan financiero. Las estimaciones se calculan allí con sus hipótesis; no inventamos una curva a partir de datos incompletos.</p></div><button type="button" data-sd17-go="planning">Ver evolución y escenarios ↗</button></section>';
