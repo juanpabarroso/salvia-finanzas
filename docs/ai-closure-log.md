@@ -70,3 +70,8 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 0b39b4d: dashboard consume forecastMonth para obligaciones pendientes dentro de 30 días y gastos registrados posteriores a hoy; elimina expansión independiente y aclara exclusiones. Sin migraciones ni datos personales.
 - CI del cambio consultada: []. No se acredita validación nueva.
 - Pendiente: pruebas sintéticas de pago parcial, supresión, deuda no automatizada, fechas límite y movimiento futuro vinculado; revisar casos de conciliación entre meses y disponibilidad de datos. No promover producción sin validación.
+
+## 2026-12-20 — pruebas funcionales de próximos pagos
+- Base 0e2d76b: CI 50567339918 y 50567339904 success, verificadas. Producción READY 9582c8f, divergente.
+- 564c9e78c0a268bbd9edb6707a8a6edcf0540138: prueba navegador real en ambos viewports, fixture sintético no persistido; pago puntual parcialmente vinculado futuro (100), supresión (0), límite inclusivo 30 días y exclusión de hoy y día 31 (90), deuda desactivada (sin datos). Resultados esperados, no certificados.
+- CI consultada: [{"id":50593558191,"status":"in_progress","conclusion":null}]. Pendiente confirmar ejecución, cubrir pagos parciales ya contabilizados y conciliación entre meses; revisar divergencia de producción y agentes. Sin datos personales ni nuevos proveedores.
