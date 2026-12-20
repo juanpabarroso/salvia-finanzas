@@ -81,3 +81,8 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - 80493726cb9d0c50203802388e521b0996f94fc8: añade pruebas sintéticas de pago parcial contabilizado hoy (pendiente esperado 60 de 100) y vencimiento el primer día del mes siguiente (125 si dentro de 30 días, 0 si fuera). Conserva pruebas anteriores; no modifica motor ni persiste fixtures.
 - CI consultada: [{"id":50604517204,"status":"queued","conclusion":null},{"id":50604517233,"status":"queued","conclusion":null}]. No se certifican nuevas pruebas hasta resultado satisfactorio.
 - Siguiente: verificar CI y corregir regresiones; investigar integración Git/Vercel y contratos de agentes. Sin datos personales ni nuevos proveedores.
+
+## 2026-12-20 — validación de conciliación y diagnóstico de despliegue
+- HEAD revisado 10fe144; CI 50604517204 job 156146726636 success (unitarias/estáticas y navegador escritorio/móvil); CI 50604517233 jobs 156146726663 y 156146726900 success (núcleo financiero, puente patrimonio y navegador). Se acreditan los escenarios añadidos en 8049372, no el cierre integral.
+- Vercel: producción READY 9582c8f; get_project no devuelve link y el contexto Git del equipo Hobby solo enumera PadelDNA como proyecto enlazado. Evidencia compatible con conexión Git ausente para Salvia, no prueba definitiva de la causa histórica. No se modifican conexiones ni se fuerza producción.
+- Siguiente: verificar enlace Git de Salvia en configuración del proyecto y restablecerlo si procede con permisos autorizados; continuar auditoría de contratos y agentes sin esperar a producción. Sin datos personales ni nuevos proveedores.
