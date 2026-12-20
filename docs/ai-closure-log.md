@@ -75,3 +75,9 @@ Solo datos sintéticos; sin datos personales ni nuevos servicios.
 - Base 0e2d76b: CI 50567339918 y 50567339904 success, verificadas. Producción READY 9582c8f, divergente.
 - 564c9e78c0a268bbd9edb6707a8a6edcf0540138: prueba navegador real en ambos viewports, fixture sintético no persistido; pago puntual parcialmente vinculado futuro (100), supresión (0), límite inclusivo 30 días y exclusión de hoy y día 31 (90), deuda desactivada (sin datos). Resultados esperados, no certificados.
 - CI consultada: [{"id":50593558191,"status":"in_progress","conclusion":null}]. Pendiente confirmar ejecución, cubrir pagos parciales ya contabilizados y conciliación entre meses; revisar divergencia de producción y agentes. Sin datos personales ni nuevos proveedores.
+
+## 2026-12-20 — pagos contabilizados y cambio de mes
+- Base b2d236d; CI 50593558191 job 156112523105 success, incluidas unitarias/estáticas y navegador escritorio/móvil. Producción READY 9582c8f, divergente.
+- 80493726cb9d0c50203802388e521b0996f94fc8: añade pruebas sintéticas de pago parcial contabilizado hoy (pendiente esperado 60 de 100) y vencimiento el primer día del mes siguiente (125 si dentro de 30 días, 0 si fuera). Conserva pruebas anteriores; no modifica motor ni persiste fixtures.
+- CI consultada: [{"id":50604517204,"status":"queued","conclusion":null},{"id":50604517233,"status":"queued","conclusion":null}]. No se certifican nuevas pruebas hasta resultado satisfactorio.
+- Siguiente: verificar CI y corregir regresiones; investigar integración Git/Vercel y contratos de agentes. Sin datos personales ni nuevos proveedores.
