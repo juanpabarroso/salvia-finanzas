@@ -77,6 +77,30 @@ const dashboardActuals=await page.evaluate(()=>{
 });
 assert.deepEqual(dashboardActuals.withFuture,dashboardActuals.baseline);
 assert.match(dashboardActuals.baseline[1],/100,00/);
+// Real dashboard and finance engine: independent synthetic expected amounts.
+const upcoming=await page.evaluate(()=>{
+ const store=window.salviaStore, original=store.get, state=original();
+ const account=state.accounts.find(a=>a.name==='Cuenta test');
+ const now=new Date(), iso=offset=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset).toLocaleDateString('sv-SE');
+ const due=iso(1), key='planned:partial';
+ const base={...state,recurring:[],debts:[],plannedPayments:[],scheduledIncome:[],tx:[],salviaSuppressedDebtOccurrences:[],salviaSuppressedExpenseOccurrences:[]};
+ const value=()=>document.querySelectorAll('#salvia-dashboard-v17 .sd17-value')[2].textContent;
+ const read=fixture=>{store.get=()=>({...base,...fixture});window.salviaDashboardRefresh();return value()};
+ const payment={id:'partial',due,amount:100};
+ const linked={id:'linked',type:'expense',date:due,amount:40,from:account.id,salviaPlannedOccurrence:key};
+ try{
+  return {
+   partial:read({plannedPayments:[payment],tx:[linked]}),
+   suppressed:read({plannedPayments:[payment],salviaSuppressedExpenseOccurrences:[key]}),
+   boundary:read({plannedPayments:[{id:'inside',due:iso(30),amount:70},{id:'outside',due:iso(31),amount:900}],tx:[{id:'future',type:'expense',date:iso(2),amount:20,from:account.id},{id:'today',type:'expense',date:iso(0),amount:800,from:account.id}]}),
+   disabled:read({debts:[{id:'disabled',salviaAutoEnabled:false,salviaPayment:500,salviaAutoStart:due,salviaPaymentDay:Number(due.slice(-2)),salviaFrequency:'monthly',salviaPaymentAccountId:account.id}]})
+  };
+ }finally{store.get=original;window.salviaDashboardRefresh()}
+});
+assert.match(upcoming.partial,/100,00/);
+assert.match(upcoming.suppressed,/0,00/);
+assert.match(upcoming.boundary,/90,00/);
+assert.equal(upcoming.disabled,'Sin datos suficientes');
 // Exercise the real analytics consumer with synthetic contract variants, without changing stored data.
 await page.evaluate(()=>window.salviaGo('analytics'));
 assert.equal(await page.locator('#analytics').evaluate(e=>e.classList.contains('active')),true);
