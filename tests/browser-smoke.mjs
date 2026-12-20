@@ -91,6 +91,8 @@ const upcoming=await page.evaluate(()=>{
  try{
   return {
    partial:read({plannedPayments:[payment],tx:[linked]}),
+   postedPartial:read({plannedPayments:[payment],tx:[{...linked,date:iso(0)}]}),
+   crossMonth:read({plannedPayments:[{id:'next-month',due:new Date(now.getFullYear(),now.getMonth()+1,1).toLocaleDateString('sv-SE'),amount:125}]}),
    suppressed:read({plannedPayments:[payment],salviaSuppressedExpenseOccurrences:[key]}),
    boundary:read({plannedPayments:[{id:'inside',due:iso(30),amount:70},{id:'outside',due:iso(31),amount:900}],tx:[{id:'future',type:'expense',date:iso(2),amount:20,from:account.id},{id:'today',type:'expense',date:iso(0),amount:800,from:account.id}]}),
    disabled:read({debts:[{id:'disabled',salviaAutoEnabled:false,salviaPayment:500,salviaAutoStart:due,salviaPaymentDay:Number(due.slice(-2)),salviaFrequency:'monthly',salviaPaymentAccountId:account.id}]})
@@ -98,6 +100,11 @@ const upcoming=await page.evaluate(()=>{
  }finally{store.get=original;window.salviaDashboardRefresh()}
 });
 assert.match(upcoming.partial,/100,00/);
+assert.match(upcoming.postedPartial,/60,00/);
+// The next month starts within 30 days except on the first day of a 31-day month.
+const todayForBoundary=new Date();
+const daysToNextMonth=Math.round((Date.UTC(todayForBoundary.getFullYear(),todayForBoundary.getMonth()+1,1)-Date.UTC(todayForBoundary.getFullYear(),todayForBoundary.getMonth(),todayForBoundary.getDate()))/86400000);
+assert.match(upcoming.crossMonth,daysToNextMonth<=30?/125,00/:/0,00/);
 assert.match(upcoming.suppressed,/0,00/);
 assert.match(upcoming.boundary,/90,00/);
 assert.equal(upcoming.disabled,'Sin datos suficientes');
